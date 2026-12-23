@@ -1,0 +1,43 @@
+# Full stack interview prep
+
+An animated study app for full stack developer interviews. A 3D tower shows 14 topics as floors that fill with yellow as you master them.
+
+- Study plan for 7, 14 or 30 days, or up to your interview date
+- 151 open questions with model answers, and 74 quiz questions
+- 50 coding problems and 15 SQL problems that run in the browser
+- 12 system design exercises and 8 animated explainers
+- STAR story builder and a timed mock interview
+
+## Run it
+
+There is no build step and nothing to install. Serve the folder with any static server:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. It also works on static hosts such as GitHub Pages.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `index.html`, `style.css` | Page and styles |
+| `app.js` | Views, study plan, practice sessions, saved progress |
+| `tower.js` | The 3D tower (three.js) |
+| `questions.js` | Main question bank |
+| `labs.js` | Coding problems, system design and explainers |
+| `more.js` | OOP and AI topics, more problems, SQL problems |
+| `sql-engine.js` | Runs SQL queries in a worker |
+| `three.min.js`, `sql-asm.js` | Third-party libraries |
+
+Add new questions at the end of a topic's list. Saved progress uses their position.
+
+## Hosted on claude.ai or on your own
+
+Progress is saved in the browser. Feedback from Claude, voice answers and saving to an account only work in the claude.ai version. Their buttons stay hidden elsewhere.
+
+## Third-party code
+
+- [three.js](https://threejs.org) 0.149.0, MIT (notice in the file)
+- [sql.js](https://github.com/sql-js/sql.js) 1.10.3, MIT (`licenses/sql.js-LICENSE.txt`)

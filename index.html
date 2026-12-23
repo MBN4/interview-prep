@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full stack interview prep</title>
+<meta name="claude:search" content="An interactive study app for full stack developer interviews. A 3D concrete tower shows fourteen topics, from JavaScript and OOP to SQL and AI, as floors that fill with yellow as you master them. Follow a day-by-day study plan, learn with answers shown, then practise flashcards, quizzes and array, algorithm and SQL problems that run in the page, step through animated explainers, plan system designs, write STAR stories and sit a timed mock interview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#home" aria-label="Home"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M14 13 26 19 14 25 2 19Z" fill="var(--slab)"/><path d="M14 8 26 14 14 20 2 14Z" fill="var(--ink)"/><path d="M14 3 26 9 14 15 2 9Z" fill="#ffe600"/></svg></a>
+  <nav aria-label="Main" id="nav"></nav>
+  <span class="share"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></span>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer><span id="saved">Progress is kept in this browser.</span></footer>
+<div id="toast" role="status"></div>
+<script src="questions.js"></script>
+<script src="labs.js"></script>
+<script src="more.js"></script>
+<script src="three.min.js"></script>
+<script src="tower.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
