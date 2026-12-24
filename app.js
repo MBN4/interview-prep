@@ -90,10 +90,10 @@ const simple = x => {
 const answer = x => x.kind === 'quiz' ? `<p><b>${md(x.opts[0])}</b></p>${simple(x)}<p>${md(x.a)}</p>` : `${simple(x)}<h3>What to say in the interview</h3><p>${md(x.a)}</p><h3>Points to mention</h3><ul class="pts">${x.p.map(p => `<li><span>${md(p)}</span></li>`).join('')}</ul><p class="mute">They may ask next: ${md(x.f)}</p>`;
 let cleanup = [];
 
-/* ---------- read aloud with the browser's own voice: one sentence at a time, so pause works everywhere and long texts are not cut off ---------- */
+/* ---------- read aloud: a recording from voice/ (made by tools/make-voice.py), or the browser's own voice, one sentence at a time, if it will not load ---------- */
 const synth = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
-const SPEEDS = [['Normal', .95], ['Slow', .75], ['Fast', 1.2]], speed = () => SPEEDS[set('speed', 0)] || SPEEDS[0];
-const voiceBtns = id => synth ? `<button type="button" class="say" data-say="${id}">Listen</button><button type="button" class="say txt" data-speed>Speed: ${speed()[0].toLowerCase()}</button>` : '';
+const SPEEDS = [['Normal', 1], ['Slow', .8], ['Fast', 1.25]], speed = () => SPEEDS[set('speed', 0)] || SPEEDS[0];
+const voiceBtns = id => `<button type="button" class="say" data-say="${id}">Listen</button><button type="button" class="say txt" data-speed>Speed: ${speed()[0].toLowerCase()}</button>`;
 const SPOKEN = [[/`\{ \}`/g, 'curly braces'], [/`""`/g, 'an empty string'], [/`/g, ''], [/===/g, ' triple equals '], [/\?\?=/g, ' double question mark equals '], [/([^=!<>])==(?!=)/g, '$1 double equals '], [/^==/, 'double equals '], [/=>/g, ' arrow '], [/<=/g, ' less than or equal to '], [/>=/g, ' greater than or equal to '], [/ > /g, ' greater than '], [/ < /g, ' less than '],
   [/O\(([^)]*)\)/g, 'O of $1'], [/²/g, ' squared'], [/ⁿ/g, ' to the n'], [/×/g, ' times '], [/÷/g, ' divided by '], [/→/g, ' then '], [/\(\*\)/g, ' star'], [/ - /g, ' minus '], [/(^|[\s[(])-(\d)/g, '$1minus $2'], [/(\d)–(\d)/g, '$1 to $2'], [/\(\)/g, ''], [/[_{}<>|]/g, ' '], [/…/g, ' '], [/\s+/g, ' '], [/ ([.,?:])(?= |$)/g, '$1']];
 const spoken = s => SPOKEN.reduce((t, [a, b]) => t.replace(a, b), String(s)).trim();
@@ -103,35 +103,45 @@ function script(x) {                                      // what is read, as se
     : [x.q, e[0], ...e.slice(1).map((s, i) => `Step ${i + 1}. ${s}`)];
   return parts.flatMap(p => end(spoken(p)).replace(/([.!?][”")]*)\s+/g, '$1\n').split('\n')).filter(Boolean);
 }
-let talk = null;                                          // b button, list sentences, i position, on playing, u utterance, w watchdog
-const label = t => { t.b.textContent = t.on ? 'Pause' : t.i ? 'Continue' : 'Listen'; };
-function hush(keep) {                                     // keep: pause, so Continue picks up at the same sentence
+let talk = null;                                          // b button, on playing, a recording; without one: list sentences, i position, u utterance, w watchdog
+const label = t => { t.b.textContent = t.on ? 'Pause' : t.i || t.a?.currentTime ? 'Continue' : 'Listen'; };
+function hush(keep) {                                     // keep: pause, so Continue picks up at the same place
   const t = talk; if (!t) return;
-  clearTimeout(t.w); t.on = false; t.u = null; if (!keep) { t.i = 0; talk = null; }
-  label(t); synth.cancel();
+  clearTimeout(t.w); t.on = false; t.u = null; t.a?.pause();
+  if (!keep) { t.i = 0; t.a = null; talk = null; }
+  label(t); synth?.cancel();
+}
+function play() {
+  const t = talk; if (!t.a) return speak();
+  const a = t.a, mine = () => talk === t && t.a === a && t.on;
+  a.playbackRate = speed()[1];
+  a.onended = () => { if (talk === t) hush(); };
+  const swap = () => { if (mine()) { t.a = null; speak(); } };
+  a.onerror = swap; a.play().catch(e => { if (e.name !== 'AbortError') swap(); });
 }
 function speak() {
   const t = talk; if (!t.b.isConnected || t.i >= t.list.length) return hush();
-  const u = t.u = new SpeechSynthesisUtterance(t.list[t.i]), mine = () => talk === t && t.u === u;
+  const fail = () => { hush(); toast('The voice did not load. Check your connection and try again.'); };
+  if (!synth) return fail();
+  const u = t.u = new SpeechSynthesisUtterance(t.list[t.i]), mine = () => talk === t && t.u === u, bad = () => { if (mine()) fail(); };
   const en = synth.getVoices().filter(v => /^en/i.test(v.lang)), v = en.find(v => /natural/i.test(v.name)) || en.find(v => /google us|samantha/i.test(v.name)) || en.find(v => v.default) || en[0];
   if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.rate = speed()[1];
-  const fail = () => { if (mine()) { hush(); toast('No voice started. Check that your device has an English voice installed.'); } };
   u.onstart = () => { if (mine()) clearTimeout(t.w); };
   u.onend = () => { if (mine()) { clearTimeout(t.w); t.i++; speak(); } };
-  u.onerror = fail; t.w = setTimeout(fail, 6000); synth.speak(u);
+  u.onerror = bad; t.w = setTimeout(bad, 6000); synth.speak(u);
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-mic]')) return hush();      // do not let the microphone hear the voice
   const s = e.target.closest('[data-speed]'), b = e.target.closest('[data-say]');
   if (s) {
     setD('speed', (set('speed', 0) + 1) % SPEEDS.length); $$('[data-speed]').forEach(k => { k.textContent = `Speed: ${speed()[0].toLowerCase()}`; });
-    if (talk?.on) { hush(true); talk.on = true; label(talk); speak(); }
+    if (talk?.a) talk.a.playbackRate = speed()[1]; else if (talk?.on) { hush(true); talk.on = true; label(talk); speak(); }
     return;
   }
   if (!b) return;
   if (talk?.b === b && talk.on) return hush(true);
-  if (talk?.b !== b) { hush(); talk = { b, list: script(ALL[b.dataset.say]), i: 0 }; }
-  talk.on = true; label(talk); speak();
+  if (talk?.b !== b) { hush(); talk = { b, list: script(ALL[b.dataset.say]), i: 0, a: new Audio(`voice/${b.dataset.say}.mp3`) }; }
+  talk.on = true; label(talk); play();
 });
 document.addEventListener('toggle', e => { if (!e.target.open && talk && e.target.contains(talk.b)) hush(); }, true);
 addEventListener('pagehide', () => hush());

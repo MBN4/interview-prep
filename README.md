@@ -5,7 +5,7 @@ An animated study app for full stack developer interviews. A 3D tower shows 14 t
 - Study plan for 7, 14 or 30 days, or up to your interview date
 - 151 open questions with model answers, and 74 quiz questions
 - A plain-language explanation with an everyday example for every question, problem and design
-- Listen to any explanation, with pause and three speeds, using the browser's own voice
+- Listen to any explanation, with pause and three speeds
 - 50 coding problems and 15 SQL problems that run in the browser
 - 12 system design exercises and 8 animated explainers
 - STAR story builder and a timed mock interview
@@ -31,6 +31,8 @@ Then open http://localhost:8000. It also works on static hosts such as GitHub Pa
 | `labs.js` | Coding problems, system design and explainers |
 | `more.js` | OOP and AI topics, more problems, SQL problems |
 | `easy.js` | Plain-language explanations, by item id |
+| `voice/` | A recording of each explanation |
+| `tools/` | Makes the recordings. Run `make-voice.py` after changing any text; it only records what changed |
 | `sql-engine.js` | Runs SQL queries in a worker |
 | `three.min.js`, `sql-asm.js` | Third-party libraries |
 
@@ -42,5 +44,6 @@ Progress is saved in the browser. Feedback from Claude, voice answers and saving
 
 ## Third-party code
 
+- Recordings made with the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 0.19 voice model, Apache 2.0
 - [three.js](https://threejs.org) 0.149.0, MIT (notice in the file)
 - [sql.js](https://github.com/sql-js/sql.js) 1.10.3, MIT (`licenses/sql.js-LICENSE.txt`)
