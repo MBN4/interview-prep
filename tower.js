@@ -20,6 +20,7 @@ const Tower = (() => {
       () => { for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) add(box(.95, .3, .5), -1.05 + i * 1.05, .15, 1.2 - k * .7, (i * 2 + k) % 3 ? 'white' : 'black'); },
       () => { [[-1.2, 1], [0, 1], [1.2, 1], [1.2, -.4], [0, -.4]].forEach(([x, z], i) => add(box(.7, .34, .7), x, .17, z, i == 1 ? 'black' : 'white')); add(box(2.4, .06, .08), 0, .1, 1, 'black'); add(box(.08, .06, 1.4), 1.2, .1, .3, 'black'); add(box(.08, .06, 1.4), 0, .1, .3, 'black'); },
       () => { const c = [[-1.3, -.6, .3, 1.2], [-1, -.3, .3, .9], [-1.1, .1, 1.2]]; c.forEach((zs, k) => zs.forEach((z, j) => { add(ball(.19), -1.2 + k * 1.2, .2, z, k == 1 ? 'black' : 'white'); (c[k + 1] || []).forEach(z2 => { const d = Math.hypot(1.2, z2 - z), g = box(d, .035, .035); g.rotateY(-Math.atan2(z2 - z, 1.2)); add(g, -.6 + k * 1.2, .2, (z + z2) / 2, 'black'); }); })); },
+      () => { add(ball(.34), 0, .3, 0, 'black'); for (let i = 0; i < 5; i++) { const a = i * 1.2566, x = 1.25 * Math.cos(a), z = 1.25 * Math.sin(a), g = box(1.25, .05, .05); g.rotateY(-a); add(g, x / 2, .14, z / 2, 'black'); add(box(.42, .3, .42), x, .15, z, 'white'); } },
       () => { for (let i = 0; i < 8; i++) add(box(.32, .06 + i * .045, .8), -1.45 + i * .42, .03 + i * .0225, 1, i % 2 ? 'white' : 'black'); for (let i = 0; i < 8; i++) add(box(.32, .38 - i * .045, .6), -1.45 + i * .42, .19 - i * .0225, -.4, 'white'); }
     ];
   };
@@ -35,7 +36,7 @@ const Tower = (() => {
     const M = {}; for (const k of ['slab', 'white', 'black', 'edge']) M[k] = new T.MeshLambertMaterial(); M.y = new T.MeshLambertMaterial({ color: 0xffe600, emissive: 0x2a2600 });
     const paint = () => { const d = dark(); M.slab.color.set(d ? 0x8d8d87 : 0xf6f6f3); M.white.color.set(d ? 0xc9c9c2 : 0xffffff); M.black.color.set(d ? 0x111110 : 0x1c1c1b); M.edge.color.set(d ? 0x55554f : 0xb9b9b3); amb.intensity = d ? .4 : .62; };
     paint();
-    const W = 4, H = .16, GAP = .62, floors = [], hits = [];
+    const W = 4, H = .16, GAP = Math.min(.62, 8.68 / n), floors = [], hits = [];
     for (let i = 0; i < n; i++) {
       const g = new T.Group(); world.add(g);
       const mesh = (geo, x, y, z, m) => { const o = new T.Mesh(geo, M[m]); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };

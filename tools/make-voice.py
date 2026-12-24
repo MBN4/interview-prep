@@ -40,6 +40,10 @@ if __name__ == '__main__':
     items = json.loads(subprocess.check_output(['node', os.path.join(ROOT, 'tools', 'voice-text.js')]))
     jobs = [(n, t, hashlib.sha256('\n'.join(t).encode()).hexdigest()[:12]) for n, t in items]
     jobs = [j for j in jobs if done.get(j[0]) != j[2] or not os.path.exists(os.path.join(OUT, j[0] + '.mp3'))]
+    names = {n for n, _ in items}
+    for f in os.listdir(OUT):  # recordings of questions that no longer exist
+        if f.endswith('.mp3') and f[:-4] not in names: os.remove(os.path.join(OUT, f))
+    done = {n: d for n, d in done.items() if n in names}
     print(len(jobs), 'to record', flush=True)
     with Pool(max(1, os.cpu_count() or 1), start, (os.path.abspath(sys.argv[1]),)) as pool:
         for k, (name, digest) in enumerate(pool.imap_unordered(record, jobs), 1):

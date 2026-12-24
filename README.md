@@ -1,9 +1,9 @@
 # Full stack interview prep
 
-An animated study app for full stack developer interviews. A 3D tower shows 14 topics as floors that fill with yellow as you master them.
+An animated study app for full stack developer interviews. A 3D tower shows 15 topics as floors that fill with yellow as you master them.
 
 - Study plan for 7, 14 or 30 days, or up to your interview date
-- 151 open questions with model answers, and 74 quiz questions
+- 155 open questions with model answers, and 69 quiz questions, including AI coding tools, agents and MCP
 - A plain-language explanation with an everyday example for every question, problem and design
 - Listen to any explanation, with pause and three speeds
 - 50 coding problems and 15 SQL problems that run in the browser
@@ -30,13 +30,14 @@ Then open http://localhost:8000. It also works on static hosts such as GitHub Pa
 | `questions.js` | Main question bank |
 | `labs.js` | Coding problems, system design and explainers |
 | `more.js` | OOP and AI topics, more problems, SQL problems |
-| `easy.js` | Plain-language explanations, by item id |
+| `ai-era.js` | Topics on AI coding tools, agents and MCP, with their explanations |
+| `easy.js`, `deep.js` | Plain-language explanations and step-by-step details, by item id |
 | `voice/` | A recording of each explanation |
 | `tools/` | Makes the recordings. Run `make-voice.py` after changing any text; it only records what changed |
 | `sql-engine.js` | Runs SQL queries in a worker |
 | `three.min.js`, `sql-asm.js` | Third-party libraries |
 
-Add new questions at the end of a topic's list. Saved progress uses their position. Give each new item an entry in `easy.js`.
+Add new questions at the end of a topic's list. Saved progress uses their position. Give each new item an entry in `easy.js` and, for open questions, `deep.js`. To hide an outdated question, add its id to `RETIRED` in `app.js`.
 
 ## Hosted on claude.ai or on your own
 

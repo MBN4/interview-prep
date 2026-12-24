@@ -8,7 +8,9 @@ const main = $('#main');
 
 /* ---------- items ---------- */
 const ALL = {}, LIST = [];
-const reg = x => { ALL[x.id] = x; LIST.push(x); };
+// Trivia that modern interviews rarely ask. Hidden here, not deleted from the lists, because saved progress uses positions.
+const RETIRED = new Set(['js-o2', 'js-o5', 'js-o9', 'js-q2', 'js-q3', 'ts-o1', 'ts-o7', 'ts-q2', 'ts-q4', 'oop-o1', 'oop-o4', 'oop-o7', 'oop-o10', 'oop-q2', 'oop-q3', 'oop-q6', 'web-o7', 'web-o8', 'web-q2', 'web-q3', 'node-o10', 'node-q1', 'ship-q3', 'algo-o6', 'algo-q3', 'ai-o12']);
+const reg = x => { if (RETIRED.has(x.id)) return; ALL[x.id] = x; LIST.push(x); };
 TOPICS.forEach(t => {
   t.open.forEach((o, i) => reg({ id: `${t.id}-o${i}`, kind: 'open', topic: t.id, l: o[0], q: o[1], a: o[2], p: o[3], f: o[4], code: o[5] }));
   t.quiz.forEach((o, i) => reg({ id: `${t.id}-q${i}`, kind: 'quiz', topic: t.id, l: o[0], q: o[1], opts: o[2], a: o[3], code: o[4] }));
@@ -83,7 +85,9 @@ const dot = id => `<span class="dot ${st.r[id]?.s || ''}" role="img" aria-label=
 /* Plain-language help from easy.js: a string for a quiz, [simple, example, code?] for an open question, [idea, ...steps] for a problem. */
 const simple = x => {
   const e = EASY[x.id]; if (!e) return '';
-  const body = typeof e === 'string' ? `<p>${md(e)}</p>` : x.kind === 'open' ? `<p>${md(e[0])}</p><h3>${x.topic === 'people' ? 'It could sound like this' : 'Example'}</h3><p>${md(e[1])}</p>${pre(e[2])}`
+  const d = DEEP[x.id], people = x.topic === 'people';
+  const deep = d ? `<h3>${people ? 'How to build your answer' : 'Step by step'}</h3><ol>${d[0].map(p => `<li>${md(p)}</li>`).join('')}</ol><h3>Common mistake</h3><p>${md(d[1])}</p>` : '';
+  const body = typeof e === 'string' ? `<p>${md(e)}</p>` : x.kind === 'open' ? `<p>${md(e[0])}</p><h3>${people ? 'It could sound like this' : 'Example'}</h3><p>${md(e[1])}</p>${pre(e[2])}${deep}`
     : `<p>${md(e[0])}</p><ol>${e.slice(1).map(p => `<li>${md(p)}</li>`).join('')}</ol>`;
   return `<div class="easy"><div class="row"><h3>In simple words</h3>${voiceBtns(x.id)}</div>${body}</div>`;
 };
@@ -98,8 +102,8 @@ const SPOKEN = [[/`\{ \}`/g, 'curly braces'], [/`""`/g, 'an empty string'], [/`/
   [/O\(([^)]*)\)/g, 'O of $1'], [/²/g, ' squared'], [/ⁿ/g, ' to the n'], [/×/g, ' times '], [/÷/g, ' divided by '], [/→/g, ' then '], [/\(\*\)/g, ' star'], [/ - /g, ' minus '], [/(^|[\s[(])-(\d)/g, '$1minus $2'], [/(\d)–(\d)/g, '$1 to $2'], [/\(\)/g, ''], [/[_{}<>|]/g, ' '], [/…/g, ' '], [/\s+/g, ' '], [/ ([.,?:])(?= |$)/g, '$1']];
 const spoken = s => SPOKEN.reduce((t, [a, b]) => t.replace(a, b), String(s)).trim();
 function script(x) {                                      // what is read, as sentences
-  const e = EASY[x.id], end = s => /[.!?][”")]*$/.test(s) ? s : s + '.';
-  const parts = x.kind === 'quiz' ? ['The correct answer is: ' + x.opts[0], e] : x.kind === 'open' ? [x.q, 'In simple words.', e[0], x.topic === 'people' ? 'It could sound like this.' : 'Example.', e[1], ...(e[2] ? ['There is a code example on the screen.'] : []), 'What to say in the interview.', x.a, 'Points to mention.', ...x.p]
+  const e = EASY[x.id], d = DEEP[x.id], end = s => /[.!?][”")]*$/.test(s) ? s : s + '.';
+  const parts = x.kind === 'quiz' ? ['The correct answer is: ' + x.opts[0], e] : x.kind === 'open' ? [x.q, 'In simple words.', e[0], x.topic === 'people' ? 'It could sound like this.' : 'Example.', e[1], ...(e[2] ? ['There is a code example on the screen.'] : []), ...(d ? [x.topic === 'people' ? 'How to build your answer.' : 'Step by step.', ...d[0], 'Common mistake.', d[1]] : []), 'What to say in the interview.', x.a, 'Points to mention.', ...x.p]
     : [x.q, e[0], ...e.slice(1).map((s, i) => `Step ${i + 1}. ${s}`)];
   return parts.flatMap(p => end(spoken(p)).replace(/([.!?][”")]*)\s+/g, '$1\n').split('\n')).filter(Boolean);
 }
@@ -147,8 +151,8 @@ document.addEventListener('toggle', e => { if (!e.target.open && talk && e.targe
 addEventListener('pagehide', () => hush());
 
 /* ---------- must-know list (editorial choice) and the study plan ---------- */
-const MUST = new Set(Object.entries({ people: [0, 1, 2, 3, 9], html: [0, 1, 2, 3, 7], js: [0, 1, 2, 3, 4, 6, 7], ts: [0, 1, 2, 3, 4], oop: [0, 2, 3, 5, 6, 9], react: [0, 1, 3, 4, 5, 6], web: [0, 1, 2, 3, 6], node: [0, 1, 2, 3, 5], db: [0, 1, 2, 3, 5, 6], sec: [0, 1, 2, 3, 4, 5], ship: [0, 1, 2, 4, 5], sys: [0, 1, 3, 4, 5], ai: [0, 1, 4, 6, 7, 8], algo: [0, 1, 2, 4, 9] }).flatMap(([t, a]) => a.map(i => `${t}-o${i}`)));
-const ORDER = ['js', 'html', 'react', 'node', 'db', 'algo', 'oop', 'ts', 'web', 'sec', 'sys', 'ship', 'ai', 'people'];
+const MUST = new Set(Object.entries({ people: [0, 1, 2, 3, 9], aidev: [0, 1, 2, 3, 6, 8, 12], agents: [0, 1, 2, 4, 8, 11], js: [0, 1, 3, 4, 6, 7], ts: [0, 2, 3, 4], oop: [0, 2, 3, 5, 6, 9], react: [0, 1, 3, 4, 5, 6], web: [0, 1, 2, 3, 6], node: [0, 1, 2, 3, 5], db: [0, 1, 2, 3, 5, 6], sec: [0, 1, 2, 3, 4, 5], ship: [0, 1, 2, 4, 5], sys: [0, 1, 3, 4, 5], ai: [0, 1, 4, 6, 7, 8], algo: [0, 1, 2, 4, 9] }).flatMap(([t, a]) => a.map(i => `${t}-o${i}`)));
+const ORDER = ['aidev', 'js', 'react', 'ai', 'node', 'db', 'agents', 'algo', 'sec', 'sys', 'ts', 'web', 'ship', 'oop', 'people'];
 const PROBS = ['two-sum', 'contains-dup', 'group-by', 'stock', 'palindrome', 'brackets', 'move-zeroes', 'binary-search', 'reverse-list', 'first-unique', 'merge-sorted', 'debounce', 'max-subarray', 'depth', 'anagrams', 'account', 'substring', 'merge-lists', 'intervals', 'stairs', 'product-self', 'promise-all', 'level-order', 'islands', 'coins', 'lru'].map(x => 'code-' + x);
 const plan = () => set('plan', { days: 14, id: 0 });
 const slice = (l, i, n) => l.slice(Math.floor(i * l.length / n), Math.max(Math.floor((i + 1) * l.length / n), Math.floor(i * l.length / n) + 1));
@@ -241,10 +245,10 @@ function home() {
     <div><h2>Interview date</h2><input type="date" id="date" aria-label="Interview date" value="${esc(date)}"><p>${left === null ? 'Set the date to get a daily target.' : left < 0 ? 'That date has passed. Set the next one.' : left === 0 ? 'It is today. Skim your shaky cards, then close this page.' : `<span class="big">${left}</span> ${left === 1 ? 'day' : 'days'} left. ${todo ? `Do about ${Math.ceil(todo / left)} new items a day to see all ${LIST.length}.` : 'You have seen every item. Keep reviewing.'}`}</p>
       <div class="f small"><p style="margin-bottom:6px">Aim questions at this level</p><div class="seg" id="lvl">${[1, 2, 3].map(l => `<button data-l="${l}" aria-pressed="${set('level', 3) === l}">${LV[l]}</button>`).join('')}</div></div></div>
     <div><h2>Last 14 days</h2><div class="days" role="img" aria-label="${days.reduce((n, x) => n + x[1], 0)} answers in 14 days">${days.map(([x, n], i) => `<span class="${i === 13 ? 't' : ''}" style="height:${n / mx * 100}%" title="${x.toLocaleDateString()}: ${n}"></span>`).join('')}</div><p>${st.a[dayKey()]?.n || 0} answered today, ${seenN} of ${LIST.length} items seen.</p></div>
-    <div><h2>${weak ? 'Weakest so far' : 'Where to begin'}</h2><p>${weak ? `${esc(weak[0].name)} is at ${Math.round(weak[1] * 100)}%. A short session there helps most.` : 'JavaScript questions come up in nearly every full stack interview.'}</p><button id="weak">Practise ${esc((weak?.[0] || topic('js')).name)}</button></div>
+    <div><h2>${weak ? 'Weakest so far' : 'Where to begin'}</h2><p>${weak ? `${esc(weak[0].name)} is at ${Math.round(weak[1] * 100)}%. A short session there helps most.` : 'Most teams now ask how you work with AI tools.'}</p><button id="weak">Practise ${esc((weak?.[0] || topic('aidev')).name)}</button></div>
   </section>`;
   wireSteps($('#now'), cur); $('#start').onclick = () => ($('#now .go') || $('#now button')).click();
-  $('#weak').onclick = () => { const t = weak?.[0] || topic('js'); begin(topicSet(t.id), t.name); };
+  $('#weak').onclick = () => { const t = weak?.[0] || topic('aidev'); begin(topicSet(t.id), t.name); };
   $('#date').onchange = e => { setD('date', e.target.value); go(); };
   $('#lvl').onclick = e => { const l = +e.target.dataset.l; if (l) { setD('level', l); $$('#lvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l)); toast(`Sessions now use ${l === 1 ? 'junior' : l === 2 ? 'junior and mid' : 'all'} questions`); } };
   const rows = $$('.floors a'), paths = $$('#lead path'), hero = $('.hero'), box = $('#tower'); let geo = null;
@@ -289,7 +293,7 @@ function questions() {
     <div class="filters"><div id="d-topic"></div><div id="d-l"></div><div id="d-k"></div><div id="d-s"></div><button id="f-m" class="tog" aria-pressed="${!!flt.m}">Must know only</button></div></div><div id="res"></div></div>`;
   const draw = () => {
     const w = flt.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const l = LIST.filter(x => (x.kind === 'open' || x.kind === 'quiz') && (!flt.m || MUST.has(x.id)) && (!flt.topic || x.topic === flt.topic) && (!flt.l || x.l === +flt.l) && (!flt.k || x.kind === flt.k) && (!flt.s || (st.r[x.id]?.s || 'new') === flt.s) && w.every(k => [x.q, x.a, x.code, ...(x.p || []), EASY[x.id], topic(x.topic).name].join(' ').toLowerCase().includes(k)));
+    const l = LIST.filter(x => (x.kind === 'open' || x.kind === 'quiz') && (!flt.m || MUST.has(x.id)) && (!flt.topic || x.topic === flt.topic) && (!flt.l || x.l === +flt.l) && (!flt.k || x.kind === flt.k) && (!flt.s || (st.r[x.id]?.s || 'new') === flt.s) && w.every(k => [x.q, x.a, x.code, ...(x.p || []), EASY[x.id], ...(DEEP[x.id] || []), topic(x.topic).name].join(' ').toLowerCase().includes(k)));
     $('#res').innerHTML = l.length ? `<div class="tools"><span>${l.length} ${l.length === 1 ? 'question' : 'questions'}</span><button class="go" id="pt">Practise ${Math.min(12, l.length)} of these</button>${l.some(x => x.kind === 'open') ? '<button id="lt">Learn with answers</button>' : ''}${Object.values(flt).some(Boolean) ? '<button class="txt" id="cl">Clear filters</button>' : ''}</div><ul class="qs">${l.slice(0, shown).map(qrow).join('')}</ul>${l.length > shown ? '<button id="more" style="margin-top:20px">Show 30 more</button>' : ''}` : '<p style="margin-bottom:14px">Nothing matches. Try a shorter word or clear the filters.</p><button id="cl">Clear filters</button>';
     if ($('#pt')) $('#pt').onclick = () => begin(shuffle(l).slice(0, 12).map(x => x.id), 'Your selection');
     if ($('#lt')) $('#lt').onclick = () => begin(l.filter(x => x.kind === 'open').map(x => x.id), 'Learn your selection', null, { learn: true });
@@ -464,7 +468,7 @@ function stories() {
 
 /* ---------- mock ---------- */
 const PLANS = { 20: { people: 1, open: 3, quiz: 3, code: 0, sql: 0, design: 0 }, 45: { people: 1, open: 4, quiz: 4, code: 1, sql: 0, design: 0 }, 75: { people: 1, open: 4, quiz: 4, code: 1, sql: 1, design: 1 } };
-const FOCUS = { full: ['Full stack', TOPICS.map(t => t.id)], front: ['Front end', ['html', 'js', 'ts', 'oop', 'react', 'web']], back: ['Back end', ['node', 'db', 'sec', 'ship', 'sys', 'js', 'oop', 'ai']] };
+const FOCUS = { full: ['Full stack', TOPICS.map(t => t.id)], front: ['Front end', ['aidev', 'js', 'ts', 'react', 'web', 'ai']], back: ['Back end', ['aidev', 'node', 'db', 'sec', 'ship', 'sys', 'js', 'oop', 'ai', 'agents']] };
 function mock() {
   const c = { f: set('mf', 'full'), m: set('mm', 45), l: set('level', 3) }, hist = Object.values(st.h).sort((a, b) => b.t - a.t).slice(0, 10);
   const seg = (k, a) => `<div class="seg" data-g="${k}">${a.map(([v, n]) => `<button data-v="${v}" aria-pressed="${String(c[k]) === String(v)}">${n}</button>`).join('')}</div>`;
