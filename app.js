@@ -85,10 +85,56 @@ const simple = x => {
   const e = EASY[x.id]; if (!e) return '';
   const body = typeof e === 'string' ? `<p>${md(e)}</p>` : x.kind === 'open' ? `<p>${md(e[0])}</p><h3>${x.topic === 'people' ? 'It could sound like this' : 'Example'}</h3><p>${md(e[1])}</p>${pre(e[2])}`
     : `<p>${md(e[0])}</p><ol>${e.slice(1).map(p => `<li>${md(p)}</li>`).join('')}</ol>`;
-  return `<div class="easy"><h3>In simple words</h3>${body}</div>`;
+  return `<div class="easy"><div class="row"><h3>In simple words</h3>${voiceBtns(x.id)}</div>${body}</div>`;
 };
 const answer = x => x.kind === 'quiz' ? `<p><b>${md(x.opts[0])}</b></p>${simple(x)}<p>${md(x.a)}</p>` : `${simple(x)}<h3>What to say in the interview</h3><p>${md(x.a)}</p><h3>Points to mention</h3><ul class="pts">${x.p.map(p => `<li><span>${md(p)}</span></li>`).join('')}</ul><p class="mute">They may ask next: ${md(x.f)}</p>`;
 let cleanup = [];
+
+/* ---------- read aloud with the browser's own voice: one sentence at a time, so pause works everywhere and long texts are not cut off ---------- */
+const synth = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+const SPEEDS = [['Normal', .95], ['Slow', .75], ['Fast', 1.2]], speed = () => SPEEDS[set('speed', 0)] || SPEEDS[0];
+const voiceBtns = id => synth ? `<button type="button" class="say" data-say="${id}">Listen</button><button type="button" class="say txt" data-speed>Speed: ${speed()[0].toLowerCase()}</button>` : '';
+const SPOKEN = [[/`\{ \}`/g, 'curly braces'], [/`""`/g, 'an empty string'], [/`/g, ''], [/===/g, ' triple equals '], [/\?\?=/g, ' double question mark equals '], [/([^=!<>])==(?!=)/g, '$1 double equals '], [/^==/, 'double equals '], [/=>/g, ' arrow '], [/<=/g, ' less than or equal to '], [/>=/g, ' greater than or equal to '], [/ > /g, ' greater than '], [/ < /g, ' less than '],
+  [/O\(([^)]*)\)/g, 'O of $1'], [/²/g, ' squared'], [/ⁿ/g, ' to the n'], [/×/g, ' times '], [/÷/g, ' divided by '], [/→/g, ' then '], [/\(\*\)/g, ' star'], [/ - /g, ' minus '], [/(^|[\s[(])-(\d)/g, '$1minus $2'], [/(\d)–(\d)/g, '$1 to $2'], [/\(\)/g, ''], [/[_{}<>|]/g, ' '], [/…/g, ' '], [/\s+/g, ' '], [/ ([.,?:])(?= |$)/g, '$1']];
+const spoken = s => SPOKEN.reduce((t, [a, b]) => t.replace(a, b), String(s)).trim();
+function script(x) {                                      // what is read, as sentences
+  const e = EASY[x.id], end = s => /[.!?][”")]*$/.test(s) ? s : s + '.';
+  const parts = x.kind === 'quiz' ? ['The correct answer is: ' + x.opts[0], e] : x.kind === 'open' ? [x.q, 'In simple words.', e[0], x.topic === 'people' ? 'It could sound like this.' : 'Example.', e[1], ...(e[2] ? ['There is a code example on the screen.'] : []), 'What to say in the interview.', x.a, 'Points to mention.', ...x.p]
+    : [x.q, e[0], ...e.slice(1).map((s, i) => `Step ${i + 1}. ${s}`)];
+  return parts.flatMap(p => end(spoken(p)).replace(/([.!?][”")]*)\s+/g, '$1\n').split('\n')).filter(Boolean);
+}
+let talk = null;                                          // b button, list sentences, i position, on playing, u utterance, w watchdog
+const label = t => { t.b.textContent = t.on ? 'Pause' : t.i ? 'Continue' : 'Listen'; };
+function hush(keep) {                                     // keep: pause, so Continue picks up at the same sentence
+  const t = talk; if (!t) return;
+  clearTimeout(t.w); t.on = false; t.u = null; if (!keep) { t.i = 0; talk = null; }
+  label(t); synth.cancel();
+}
+function speak() {
+  const t = talk; if (!t.b.isConnected || t.i >= t.list.length) return hush();
+  const u = t.u = new SpeechSynthesisUtterance(t.list[t.i]), mine = () => talk === t && t.u === u;
+  const en = synth.getVoices().filter(v => /^en/i.test(v.lang)), v = en.find(v => /natural/i.test(v.name)) || en.find(v => /google us|samantha/i.test(v.name)) || en.find(v => v.default) || en[0];
+  if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.rate = speed()[1];
+  const fail = () => { if (mine()) { hush(); toast('No voice started. Check that your device has an English voice installed.'); } };
+  u.onstart = () => { if (mine()) clearTimeout(t.w); };
+  u.onend = () => { if (mine()) { clearTimeout(t.w); t.i++; speak(); } };
+  u.onerror = fail; t.w = setTimeout(fail, 6000); synth.speak(u);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-mic]')) return hush();      // do not let the microphone hear the voice
+  const s = e.target.closest('[data-speed]'), b = e.target.closest('[data-say]');
+  if (s) {
+    setD('speed', (set('speed', 0) + 1) % SPEEDS.length); $$('[data-speed]').forEach(k => { k.textContent = `Speed: ${speed()[0].toLowerCase()}`; });
+    if (talk?.on) { hush(true); talk.on = true; label(talk); speak(); }
+    return;
+  }
+  if (!b) return;
+  if (talk?.b === b && talk.on) return hush(true);
+  if (talk?.b !== b) { hush(); talk = { b, list: script(ALL[b.dataset.say]), i: 0 }; }
+  talk.on = true; label(talk); speak();
+});
+document.addEventListener('toggle', e => { if (!e.target.open && talk && e.target.contains(talk.b)) hush(); }, true);
+addEventListener('pagehide', () => hush());
 
 /* ---------- must-know list (editorial choice) and the study plan ---------- */
 const MUST = new Set(Object.entries({ people: [0, 1, 2, 3, 9], html: [0, 1, 2, 3, 7], js: [0, 1, 2, 3, 4, 6, 7], ts: [0, 1, 2, 3, 4], oop: [0, 2, 3, 5, 6, 9], react: [0, 1, 3, 4, 5, 6], web: [0, 1, 2, 3, 6], node: [0, 1, 2, 3, 5], db: [0, 1, 2, 3, 5, 6], sec: [0, 1, 2, 3, 4, 5], ship: [0, 1, 2, 4, 5], sys: [0, 1, 3, 4, 5], ai: [0, 1, 4, 6, 7, 8], algo: [0, 1, 2, 4, 9] }).flatMap(([t, a]) => a.map(i => `${t}-o${i}`)));
@@ -511,7 +557,7 @@ function report() {
 /* ---------- routing ---------- */
 const NAV = [['home', 'Tower'], ['plan', 'Plan'], ['questions', 'Questions'], ['watch', 'Explainers'], ['code', 'Problems'], ['design', 'Design'], ['stories', 'Stories'], ['mock', 'Mock interview']];
 $('#nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}">${n}</a>`).join('');
-const clean = () => { cleanup.forEach(f => f()); cleanup = []; dict?.stop?.().catch?.(() => {}); };
+const clean = () => { hush(); cleanup.forEach(f => f()); cleanup = []; dict?.stop?.().catch?.(() => {}); };
 function draw() {
   clean(); const h = location.hash.slice(1) || 'home', x = ALL[h], t = topic(h);
   $$('#nav a').forEach(a => { const k = a.hash.slice(1), on = h === k || h.startsWith(k + '-') || (k === 'code' && h.startsWith('sql-')) || (t && k === 'questions') || (h === 'session' && S?.mock && k === 'mock'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });

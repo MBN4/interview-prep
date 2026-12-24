@@ -157,3 +157,4 @@ table.data{border-collapse:collapse;font-size:14.5px;min-width:min(100%,260px)}.
 .qs .link{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:14px;padding:16px 4px;font-weight:500}.qs .link:hover{background:var(--pale)}
 /* plain-language explanation */
 .easy{border-left:6px solid var(--y);background:var(--pale);padding:16px 20px;display:grid;gap:10px;border-radius:0 4px 4px 0;font-size:18px}.easy h3{font-size:16px}.easy ol{margin:0;padding-left:22px;display:grid;gap:6px;max-width:66ch}.easy code{background:var(--bg)}.easy pre{background:var(--bg)}.easy pre code{background:none}.ans h3{font-size:16px}
+.say{min-height:40px;padding:6px 14px;font-size:15px}.say[data-say]{background:var(--ink);color:var(--bg);min-width:96px}.easy .row h3{margin-right:auto}

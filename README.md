@@ -5,6 +5,7 @@ An animated study app for full stack developer interviews. A 3D tower shows 14 t
 - Study plan for 7, 14 or 30 days, or up to your interview date
 - 151 open questions with model answers, and 74 quiz questions
 - A plain-language explanation with an everyday example for every question, problem and design
+- Listen to any explanation, with pause and three speeds, using the browser's own voice
 - 50 coding problems and 15 SQL problems that run in the browser
 - 12 system design exercises and 8 animated explainers
 - STAR story builder and a timed mock interview
