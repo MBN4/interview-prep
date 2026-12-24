@@ -31,13 +31,14 @@ Then open http://localhost:8000. It also works on static hosts such as GitHub Pa
 | `labs.js` | Coding problems, system design and explainers |
 | `more.js` | OOP and AI topics, more problems, SQL problems |
 | `ai-era.js` | Topics on AI coding tools, agents and MCP, with their explanations |
+| `plain.js` | Each question in other words, a one-line answer, hard words, an example per coding problem |
 | `easy.js`, `deep.js` | Plain-language explanations and step-by-step details, by item id |
 | `voice/` | A recording of each explanation |
 | `tools/` | Makes the recordings. Run `make-voice.py` after changing any text; it only records what changed |
 | `sql-engine.js` | Runs SQL queries in a worker |
 | `three.min.js`, `sql-asm.js` | Third-party libraries |
 
-Add new questions at the end of a topic's list. Saved progress uses their position. Give each new item an entry in `easy.js` and, for open questions, `deep.js`. To hide an outdated question, add its id to `RETIRED` in `app.js`.
+Add new questions at the end of a topic's list. Saved progress uses their position. Give each new item an entry in `easy.js` and, for open questions, `deep.js` and `plain.js`. To hide an outdated question, add its id to `RETIRED` in `app.js`.
 
 ## Hosted on claude.ai or on your own
 
