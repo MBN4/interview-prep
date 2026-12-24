@@ -31,6 +31,8 @@ Then open http://localhost:8000. It also works on static hosts such as GitHub Pa
 | `labs.js` | Coding problems, system design and explainers |
 | `more.js` | OOP and AI topics, more problems, SQL problems |
 | `ai-era.js` | Topics on AI coding tools, agents and MCP, with their explanations |
+| `tutor/teacher.js` | The Teacher page: talks to a model on the user's computer (Ollama, LM Studio or any OpenAI-style server), using the app's own notes |
+| `tutor/voice-worker.js` and the other files in `tutor/` | A voice that runs inside the browser |
 | `plain.js` | Each question in other words, a one-line answer, hard words, an example per coding problem |
 | `easy.js`, `deep.js` | Plain-language explanations and step-by-step details, by item id |
 | `voice/` | A recording of each explanation |

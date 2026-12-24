@@ -96,7 +96,7 @@ const simple = x => {
   const quick = PLAIN[x.id] ? `<p class="quick">${md(PLAIN[x.id][1])}</p>` : '';
   const body = typeof e === 'string' ? `<p>${md(e)}</p>` : x.kind === 'open' ? `${quick}<p>${md(e[0])}</p><h3>${people ? 'It could sound like this' : 'Example'}</h3><p>${md(e[1])}</p>${pre(e[2])}${deep}`
     : `<p>${md(e[0])}</p><ol>${e.slice(1).map(p => `<li>${md(p)}</li>`).join('')}</ol>`;
-  return `<div class="easy"><div class="row"><h3>In simple words</h3>${voiceBtns(x.id)}</div>${body}</div>`;
+  return `<div class="easy"><div class="row"><h3>In simple words</h3>${voiceBtns(x.id)}${x.kind === 'open' ? `<a class="btn txt" href="#teacher-${x.id}">Ask the teacher</a>` : ''}</div>${body}</div>`;
 };
 const answer = x => x.kind === 'quiz' ? `<p><b>${md(x.opts[0])}</b></p>${simple(x)}<p>${md(x.a)}</p>${words(x)}` : `${means(x)}${simple(x)}<h3>What to say in the interview</h3><p>${md(x.a)}</p><h3>Points to mention</h3><ul class="pts">${x.p.map(p => `<li><span>${md(p)}</span></li>`).join('')}</ul>${words(x)}<p class="mute">They may ask next: ${md(x.f)}</p>`;
 let cleanup = [];
@@ -575,8 +575,15 @@ function report() {
   draw();
 }
 
+/* ---------- the teacher: a model on the user's own computer, see tutor/teacher.js ---------- */
+let teach = null;
+function teacherView(id) {
+  teach ??= Teacher({ $, $$, esc, md, pre, means, meta, spoken, toast, topic, of, ALL, LIST, TOPICS, MUST, PLAIN, EASY, DEEP, rate, mastery, strength, set, setD, st: () => st });
+  cleanup.push(teach.mount(main, id)); if (id) history.replaceState(null, '', '#teacher');
+}
+
 /* ---------- routing ---------- */
-const NAV = [['home', 'Tower'], ['plan', 'Plan'], ['questions', 'Questions'], ['watch', 'Explainers'], ['code', 'Problems'], ['design', 'Design'], ['stories', 'Stories'], ['mock', 'Mock interview']];
+const NAV = [['home', 'Tower'], ['plan', 'Plan'], ['questions', 'Questions'], ['watch', 'Explainers'], ['code', 'Problems'], ['design', 'Design'], ['stories', 'Stories'], ['mock', 'Mock interview'], ['teacher', 'Teacher']];
 $('#nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}">${n}</a>`).join('');
 const clean = () => { hush(); cleanup.forEach(f => f()); cleanup = []; dict?.stop?.().catch?.(() => {}); };
 function draw() {
@@ -586,6 +593,7 @@ function draw() {
   else if (x?.kind === 'code') { main.innerHTML = '<div class="wrap"></div>'; lab(main.firstChild, x); }
   else if (x?.kind === 'sql') { main.innerHTML = '<div class="wrap"></div>'; sqlLab(main.firstChild, x); }
   else if (x?.kind === 'design') design(main, x);
+  else if (h === 'teacher' || h.startsWith('teacher-')) teacherView(h.slice(8));
   else if (h.startsWith('watch')) watch(h.slice(6));
   else ({ plan: planView, questions, stories, mock, session, code: problems, design: () => listView('System design', 'Work through six stages, then compare each with a strong answer.', 'design') }[h] || home)();
 }
