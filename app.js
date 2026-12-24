@@ -125,7 +125,7 @@ function play() {
 }
 function speak() {
   const t = talk; if (!t.b.isConnected || t.i >= t.list.length) return hush();
-  const fail = () => { hush(); toast('The voice did not load. Check your connection and try again.'); };
+  const fail = () => { hush(); toast('The recording for this one is not ready yet. Please read it for now.'); };
   if (!synth) return fail();
   const u = t.u = new SpeechSynthesisUtterance(t.list[t.i]), mine = () => talk === t && t.u === u, bad = () => { if (mine()) fail(); };
   const en = synth.getVoices().filter(v => /^en/i.test(v.lang)), v = en.find(v => /natural/i.test(v.name)) || en.find(v => /google us|samantha/i.test(v.name)) || en.find(v => v.default) || en[0];
