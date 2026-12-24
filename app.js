@@ -80,7 +80,14 @@ let tt; const toast = s => { const t = $('#toast'); t.textContent = s; t.classLi
 const pre = c => c ? `<pre><code>${esc(c)}</code></pre>` : '';
 const meta = x => `${esc(topic(x.topic).name)}, ${LV[x.l].toLowerCase()}`;
 const dot = id => `<span class="dot ${st.r[id]?.s || ''}" role="img" aria-label="${({ got: 'Got it', shaky: 'Shaky', miss: 'Missed' })[st.r[id]?.s] || 'Not tried'}"></span>`;
-const answer = x => x.kind === 'quiz' ? `<p><b>${md(x.opts[0])}</b></p><p>${md(x.a)}</p>` : `<p>${md(x.a)}</p><ul class="pts">${x.p.map(p => `<li><span>${md(p)}</span></li>`).join('')}</ul><p class="mute">They may ask next: ${md(x.f)}</p>`;
+/* Plain-language help from easy.js: a string for a quiz, [simple, example, code?] for an open question, [idea, ...steps] for a problem. */
+const simple = x => {
+  const e = EASY[x.id]; if (!e) return '';
+  const body = typeof e === 'string' ? `<p>${md(e)}</p>` : x.kind === 'open' ? `<p>${md(e[0])}</p><h3>${x.topic === 'people' ? 'It could sound like this' : 'Example'}</h3><p>${md(e[1])}</p>${pre(e[2])}`
+    : `<p>${md(e[0])}</p><ol>${e.slice(1).map(p => `<li>${md(p)}</li>`).join('')}</ol>`;
+  return `<div class="easy"><h3>In simple words</h3>${body}</div>`;
+};
+const answer = x => x.kind === 'quiz' ? `<p><b>${md(x.opts[0])}</b></p>${simple(x)}<p>${md(x.a)}</p>` : `${simple(x)}<h3>What to say in the interview</h3><p>${md(x.a)}</p><h3>Points to mention</h3><ul class="pts">${x.p.map(p => `<li><span>${md(p)}</span></li>`).join('')}</ul><p class="mute">They may ask next: ${md(x.f)}</p>`;
 let cleanup = [];
 
 /* ---------- must-know list (editorial choice) and the study plan ---------- */
@@ -226,7 +233,7 @@ function questions() {
     <div class="filters"><div id="d-topic"></div><div id="d-l"></div><div id="d-k"></div><div id="d-s"></div><button id="f-m" class="tog" aria-pressed="${!!flt.m}">Must know only</button></div></div><div id="res"></div></div>`;
   const draw = () => {
     const w = flt.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const l = LIST.filter(x => (x.kind === 'open' || x.kind === 'quiz') && (!flt.m || MUST.has(x.id)) && (!flt.topic || x.topic === flt.topic) && (!flt.l || x.l === +flt.l) && (!flt.k || x.kind === flt.k) && (!flt.s || (st.r[x.id]?.s || 'new') === flt.s) && w.every(k => [x.q, x.a, x.code, ...(x.p || []), topic(x.topic).name].join(' ').toLowerCase().includes(k)));
+    const l = LIST.filter(x => (x.kind === 'open' || x.kind === 'quiz') && (!flt.m || MUST.has(x.id)) && (!flt.topic || x.topic === flt.topic) && (!flt.l || x.l === +flt.l) && (!flt.k || x.kind === flt.k) && (!flt.s || (st.r[x.id]?.s || 'new') === flt.s) && w.every(k => [x.q, x.a, x.code, ...(x.p || []), EASY[x.id], topic(x.topic).name].join(' ').toLowerCase().includes(k)));
     $('#res').innerHTML = l.length ? `<div class="tools"><span>${l.length} ${l.length === 1 ? 'question' : 'questions'}</span><button class="go" id="pt">Practise ${Math.min(12, l.length)} of these</button>${l.some(x => x.kind === 'open') ? '<button id="lt">Learn with answers</button>' : ''}${Object.values(flt).some(Boolean) ? '<button class="txt" id="cl">Clear filters</button>' : ''}</div><ul class="qs">${l.slice(0, shown).map(qrow).join('')}</ul>${l.length > shown ? '<button id="more" style="margin-top:20px">Show 30 more</button>' : ''}` : '<p style="margin-bottom:14px">Nothing matches. Try a shorter word or clear the filters.</p><button id="cl">Clear filters</button>';
     if ($('#pt')) $('#pt').onclick = () => begin(shuffle(l).slice(0, 12).map(x => x.id), 'Your selection');
     if ($('#lt')) $('#lt').onclick = () => begin(l.filter(x => x.kind === 'open').map(x => x.id), 'Learn your selection', null, { learn: true });
@@ -305,7 +312,7 @@ function sqlLab(el, x, done) {
   const tabs = x.use.map(t => { const cols = SQL_SCHEMA.match(new RegExp(`TABLE ${t}\\(([^)]*)\\)`))[1].split(', ').map(c => c.split(' ')[0]); const rows = SQL_SEEDS[0].match(new RegExp(`INTO ${t} VALUES(.*?);`))[1].slice(1, -1).split('),(').map(v => v.split(',').map(c => c === 'NULL' ? null : c.replace(/^'|'$/g, ''))); return `<div><h3 style="margin-bottom:6px">${t}</h3>${table({ columns: cols, values: rows }, 7)}</div>`; }).join('');
   el.innerHTML = `<div class="two"><div class="stackv"><h${h}>${esc(x.t)}</h${h}><p class="mute">${KIND.sql}, ${LV[x.l].toLowerCase()}</p><p>${md(x.ask)}</p>${tabs}</div>
     <div class="stackv"><textarea class="ed" style="height:230px" id="${id}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor. Press Escape, then Tab, to leave." placeholder="SELECT ...">${esc(text(id))}</textarea>
-    <div class="row"><button class="go" id="run">Run query</button><button id="hb">Show hint</button><button id="sb">Show solution</button>${done ? '<button id="nxt">Continue</button>' : ''}</div><p id="hint" hidden>${md(x.hint)}</p><p id="msg" role="status"></p><div id="out"></div><div id="sol" class="stackv" hidden><h3>One good solution</h3>${pre(x.sol)}</div><p class="mute small">Runs on SQLite. Your query is also checked against a second set of data.</p></div></div>`;
+    <div class="row"><button class="go" id="run">Run query</button><button id="hb">Show hint</button><button id="sb">Show solution</button>${done ? '<button id="nxt">Continue</button>' : ''}</div><p id="hint" hidden>${md(x.hint)}</p><p id="msg" role="status"></p><div id="out"></div><div id="sol" class="stackv" hidden>${simple(x)}<h3>One good solution</h3>${pre(x.sol)}</div><p class="mute small">Runs on SQLite. Your query is also checked against a second set of data.</p></div></div>`;
   const ta = $('.ed', el), run = $('#run', el), msg = $('#msg', el); let passed = false, peeked = false; editor(ta, id, run);
   $('#hb', el).onclick = e => { $('#hint', el).hidden = false; e.target.disabled = true; };
   $('#sb', el).onclick = e => { peeked = true; $('#sol', el).hidden = false; e.target.disabled = true; };
@@ -339,7 +346,7 @@ function lab(el, x, done) {
   el.innerHTML = `<div class="two"><div class="stackv"><h${done ? 2 : 1}>${esc(x.t)}</h${done ? 2 : 1}><p class="mute">${KIND.code}, ${LV[x.l].toLowerCase()}</p><p>${md(x.ask)}</p><ul class="tests" id="ts">${x.tests.map(t => `<li><span class="dot"></span><span>${esc(t[0])}</span></li>`).join('')}</ul>
     <div class="row"><button id="hb">Show hint</button><button id="sb">Show solution</button></div><p id="hint" hidden>${md(x.hint)}</p></div>
     <div class="stackv"><textarea class="ed" id="${id}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor. Press Escape, then Tab, to leave.">${esc(text(id) || x.start)}</textarea>
-    <div class="row"><button class="go" id="run">Run tests</button><button id="rs">Reset code</button>${done ? '<button id="nxt">Continue</button>' : ''}</div><p id="msg" role="status"></p><pre class="log" id="log" hidden></pre><div id="sol" class="stackv" hidden><h3>One good solution</h3>${pre(x.sol)}<p>${md(x.cost)}</p></div></div></div>`;
+    <div class="row"><button class="go" id="run">Run tests</button><button id="rs">Reset code</button>${done ? '<button id="nxt">Continue</button>' : ''}</div><p id="msg" role="status"></p><pre class="log" id="log" hidden></pre><div id="sol" class="stackv" hidden>${simple(x)}<h3>One good solution</h3>${pre(x.sol)}<p>${md(x.cost)}</p></div></div></div>`;
   const ta = $('.ed', el), msg = $('#msg', el); let passed = false, peeked = false;
   editor(ta, id, $('#run', el));
   $('#hb', el).onclick = e => { $('#hint', el).hidden = false; e.target.disabled = true; };
@@ -363,12 +370,13 @@ const archSvg = a => { const rh = 84, H = a.length * rh + 16, W = innerWidth < 6
   a.forEach((r, i) => r.forEach((t, j) => { const w = Math.min(230, W / r.length - 18), x = xs(r)[j]; s += `<rect x="${x - w / 2}" y="${i * rh + 22}" width="${w}" height="48" rx="3"/><text x="${x}" y="${i * rh + 46}">${esc(t)}</text>`; }));
   return `<svg class="arch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(a.map(r => r.join(' and ')).join(', then '))}">${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : c}${s}</svg>`; };
 function design(el, x, done) {
-  el.innerHTML = `<div class="${done ? '' : 'wrap'}"><div class="head"><h${done ? 2 : 1}>${esc(x.t)}</h${done ? 2 : 1}><p>${esc(x.ask)}</p><div class="row"><span class="clock" id="dc">45:00</span><button id="dt">Start timer</button></div></div>
+  el.innerHTML = `<div class="${done ? '' : 'wrap'}"><div class="head"><h${done ? 2 : 1}>${esc(x.t)}</h${done ? 2 : 1}><p>${esc(x.ask)}</p><div class="row"><span class="clock" id="dc">45:00</span><button id="dt">Start timer</button><button id="es">Explain it simply</button></div><div id="ez" hidden>${simple(x)}</div></div>
   ${STAGES.map(([k, n], i) => { const id = `d-${x.id}-${k}`; return `<section class="stage"><h3>${n}</h3><textarea id="${id}" rows="3" aria-label="${n}" placeholder="${['What must it do, and how well?', 'Users, requests per second, storage', 'The main calls and what they return', 'Entities, keys, and which store', 'The hardest part, in detail', 'What you gave up, and why'][i]}">${esc(text(id))}</textarea><div class="row"><button data-k="${k}">Compare with a strong answer</button>${micBtn(id)}</div><p id="r-${k}" hidden>${md(x[k])}</p></section>`; }).join('')}
   <section class="stage"><h3>Architecture</h3><p class="mute">Sketch your own first, then compare.</p><div class="row"><button id="sa">Show diagram</button></div><div id="ar" hidden style="max-width:680px"></div></section>
   <section class="stage"><div class="row"><button data-ai id="ai" ${sample ? '' : 'hidden'}>Get feedback from Claude</button></div><div class="coach" id="fb" hidden></div><h3>How did it go?</h3>${rates()}</section></div>`;
   $$('textarea', el).forEach(t => { t.oninput = () => write(t.id, t.value); });
   $$('[data-k]', el).forEach(b => { b.onclick = () => { $('#r-' + b.dataset.k, el).hidden = false; b.disabled = true; }; });
+  $('#es', el).onclick = e => { $('#ez', el).hidden = false; e.target.disabled = true; };
   $('#sa', el).onclick = e => { $('#ar', el).innerHTML = archSvg(x.arch); $('#ar', el).hidden = false; e.target.disabled = true; };
   let end = 0, tick, left = 45 * 60; const show = () => { const s = end ? Math.max(0, Math.round((end - Date.now()) / 1000)) : left; const c = $('#dc'); if (c) c.textContent = clock(s); if (!s && end) { clearInterval(tick); toast('45 minutes are up. Wrap up with your trade-offs.'); end = 0; left = 0; } return s; };
   $('#dt', el).onclick = e => { if (end) { left = show(); end = 0; clearInterval(tick); e.target.textContent = 'Resume timer'; } else { if (!left) left = 45 * 60; end = Date.now() + left * 1000; tick = setInterval(show, 500); e.target.textContent = 'Pause timer'; } };
@@ -438,13 +446,13 @@ function session() {
     const o = S.ord?.[x.id] || shuffle([0, 1, 2, 3]); (S.ord ??= {})[x.id] = o;
     slot.innerHTML = `<article class="card in">${q}<div class="opts">${o.map((k, i) => `<button data-o="${k}"><kbd>${'ABCD'[i]}</kbd><span>${md(x.opts[k])}</span></button>`).join('')}</div><div class="fold" id="fd"><div><div class="stackv"><p id="why" role="status"></p><button class="go" id="nx" style="justify-self:start">Next</button></div></div></div></article>`;
     const pick = b => { if (b.disabled) return; const ok = b.dataset.o === '0'; S.ans[x.id] = +b.dataset.o; $$('.opts button').forEach(k => { k.disabled = true; if (!mk && k.dataset.o === '0') k.classList.add('right'); }); if (mk) b.classList.add('sel'); else if (!ok) b.classList.add('wrong');
-      if (mk) return setTimeout(() => next(ok ? 'got' : 'miss'), 350); $('#why').innerHTML = `<b>${ok ? 'Correct.' : 'Not quite.'}</b> ${md(x.a)}`; $('#fd').classList.add('open'); $('#nx').onclick = () => next(ok ? 'got' : 'miss'); setTimeout(() => $('#nx')?.focus({ preventScroll: true }), 60); };
+      if (mk) return setTimeout(() => next(ok ? 'got' : 'miss'), 350); $('#why').innerHTML = `<b>${ok ? 'Correct.' : 'Not quite.'}</b> ${md(x.a)}`; $('#why').insertAdjacentHTML('afterend', simple(x)); $('#fd').classList.add('open'); $('#nx').onclick = () => next(ok ? 'got' : 'miss'); setTimeout(() => $('#nx')?.focus({ preventScroll: true }), 60); };
     $$('.opts button').forEach(b => { b.onclick = () => pick(b); });
     keys = e => { const i = 'abcd'.indexOf(e.key.toLowerCase()); if (i >= 0 && e.key.length === 1) pick($$('.opts button')[i]); };
   } else {
     const id = `a-${x.id}`, val = mk ? S.ans[x.id] || '' : text(id);
     slot.innerHTML = `<article class="card in">${q}<textarea id="${id}" rows="4" aria-label="Your answer" placeholder="Say it aloud, then jot down your main points">${esc(val)}</textarea><div class="row"><button class="go" id="rv">${mk ? 'Next question' : 'Show answer'}</button>${mk ? '' : '<button id="ht">Give me a hint</button>'}${micBtn(id)}</div>${mk ? '' : '<p id="hx" hidden></p>'}
-      ${mk ? '' : `<div class="fold" id="fd"><div><div class="stackv"><p>${md(x.a)}</p><div class="ck"><h3>Tick what you covered</h3>${x.p.map((p, i) => `<label><input type="checkbox" id="k${i}"><span>${md(p)}</span></label>`).join('')}</div><p class="mute">They may ask next: ${md(x.f)}</p><div class="row"><button data-ai id="ai" ${sample ? '' : 'hidden'}>Get feedback from Claude</button></div><div class="coach" id="fb" hidden></div>${rates()}</div></div></div>`}</article>`;
+      ${mk ? '' : `<div class="fold" id="fd"><div><div class="stackv">${simple(x)}<h3>What to say in the interview</h3><p>${md(x.a)}</p><div class="ck"><h3>Tick what you covered</h3>${x.p.map((p, i) => `<label><input type="checkbox" id="k${i}"><span>${md(p)}</span></label>`).join('')}</div><p class="mute">They may ask next: ${md(x.f)}</p><div class="row"><button data-ai id="ai" ${sample ? '' : 'hidden'}>Get feedback from Claude</button></div><div class="coach" id="fb" hidden></div>${rates()}</div></div></div>`}</article>`;
     const ta = $('#' + id); ta.oninput = () => { if (mk) S.ans[x.id] = ta.value.slice(0, 8000); else write(id, ta.value); };
     if (mk) $('#rv').onclick = () => next('shaky');
     else {
@@ -463,7 +471,7 @@ const explain = (b, box, x) => ask(b, box, `Explain this to a developer preparin
 function learn() {
   const x = ALL[S.ids[S.i]], last = S.i === S.ids.length - 1;
   main.innerHTML = `<div class="wrap narrow stackv"><div class="row" style="justify-content:space-between"><p><b>${esc(S.name)}</b> <span class="mute">${S.i + 1} of ${S.ids.length}</span></p><button class="txt" id="quit">Stop here</button></div><div class="prog"><i style="width:${(S.i + 1) / S.ids.length * 100}%"></i></div>
-    <article class="card in"><div><p class="mute small">${meta(x)}${MUST.has(x.id) ? ' <span class="tag">Must know</span>' : ''}</p><h2 style="margin-top:8px">${md(x.q)}</h2></div>${pre(x.code)}<div class="short"><p>${md(x.a)}</p></div><div><h3 style="margin-bottom:10px">Points to mention</h3><ul class="pts">${x.p.map(p => `<li><span>${md(p)}</span></li>`).join('')}</ul></div><p class="mute">They may ask next: ${md(x.f)}</p><button data-ai id="ex" style="justify-self:start" ${sample ? '' : 'hidden'}>Explain it more simply</button><div class="coach" id="fb" hidden></div></article>
+    <article class="card in"><div><p class="mute small">${meta(x)}${MUST.has(x.id) ? ' <span class="tag">Must know</span>' : ''}</p><h2 style="margin-top:8px">${md(x.q)}</h2></div>${pre(x.code)}${simple(x)}<div><h3 style="margin-bottom:10px">What to say in the interview</h3><div class="short"><p>${md(x.a)}</p></div></div><div><h3 style="margin-bottom:10px">Points to mention</h3><ul class="pts">${x.p.map(p => `<li><span>${md(p)}</span></li>`).join('')}</ul></div><p class="mute">They may ask next: ${md(x.f)}</p><button data-ai id="ex" style="justify-self:start" ${sample ? '' : 'hidden'}>Ask Claude to explain it another way</button><div class="coach" id="fb" hidden></div></article>
     <div class="row" style="margin-top:14px"><button id="bk" ${S.i ? '' : 'disabled'}>Back</button><button class="go" id="nx">${last ? 'Finish' : 'Next'}</button></div></div>`;
   const step = n => { S.i += n; scrollTo(0, 0); go(true); if (S.i < S.ids.length) $('#nx')?.focus({ preventScroll: true }); };
   $('#bk').onclick = () => step(-1); $('#nx').onclick = () => step(1); $('#quit').onclick = () => { S.quit = true; S.i = S.ids.length; go(); }; $('#ex').onclick = e => explain(e.target, $('#fb'), x);

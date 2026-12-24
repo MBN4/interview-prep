@@ -4,6 +4,7 @@ An animated study app for full stack developer interviews. A 3D tower shows 14 t
 
 - Study plan for 7, 14 or 30 days, or up to your interview date
 - 151 open questions with model answers, and 74 quiz questions
+- A plain-language explanation with an everyday example for every question, problem and design
 - 50 coding problems and 15 SQL problems that run in the browser
 - 12 system design exercises and 8 animated explainers
 - STAR story builder and a timed mock interview
@@ -28,10 +29,11 @@ Then open http://localhost:8000. It also works on static hosts such as GitHub Pa
 | `questions.js` | Main question bank |
 | `labs.js` | Coding problems, system design and explainers |
 | `more.js` | OOP and AI topics, more problems, SQL problems |
+| `easy.js` | Plain-language explanations, by item id |
 | `sql-engine.js` | Runs SQL queries in a worker |
 | `three.min.js`, `sql-asm.js` | Third-party libraries |
 
-Add new questions at the end of a topic's list. Saved progress uses their position.
+Add new questions at the end of a topic's list. Saved progress uses their position. Give each new item an entry in `easy.js`.
 
 ## Hosted on claude.ai or on your own
 

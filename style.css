@@ -155,3 +155,5 @@ table.data{border-collapse:collapse;font-size:14.5px;min-width:min(100%,260px)}.
 @media(max-width:860px){.plan{grid-template-columns:minmax(0,1fr);gap:28px}.day{order:-1}}
 @media(max-width:620px){.dd{flex:1 1 40%}.dd>button{width:100%;justify-content:space-between;padding-inline:14px}.tog{flex:1 1 100%}.steps li{gap:12px}.steps button{min-width:80px}}
 .qs .link{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:14px;padding:16px 4px;font-weight:500}.qs .link:hover{background:var(--pale)}
+/* plain-language explanation */
+.easy{border-left:6px solid var(--y);background:var(--pale);padding:16px 20px;display:grid;gap:10px;border-radius:0 4px 4px 0;font-size:18px}.easy h3{font-size:16px}.easy ol{margin:0;padding-left:22px;display:grid;gap:6px;max-width:66ch}.easy code{background:var(--bg)}.easy pre{background:var(--bg)}.easy pre code{background:none}.ans h3{font-size:16px}
